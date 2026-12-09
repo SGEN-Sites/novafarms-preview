@@ -1,5 +1,4 @@
 
-html{scrollbar-gutter:stable}
 .fx-hz{position:relative}
 .fx-hz .hz-w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.1em .06em .16em;margin:-.1em -.06em -.16em}
 .fx-hz .hz-w>span{display:inline-block;transition:transform .95s var(--out) calc(var(--i,0)*55ms + .12s)}

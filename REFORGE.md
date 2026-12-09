@@ -40,7 +40,7 @@ Every publish is one commit in this repository. Nothing is force-pushed, so any 
 - A store chip in the header, and a slim bar at the bottom of the screen that appears after the hero: Shop, Map or Directions, Call, and Rewards or Deals, all for the chosen store. On phones the bar also carries the store chooser; on desktop the header chip does that, so there is never a second chooser.
 - Search over 117 pages, the age gate, breadcrumbs on every inner page, and an HTML sitemap at /sitemap/.
 - Motion: headline reveals, section transitions, layered depth and parallax, card reveals. All of it is off for visitors who ask for reduced motion, and no content depends on it.
-- Speed: the home hero preloads one image per device, so a phone fetches only the phone file. The Canva flyers on store pages load as the reader scrolls near them, not with the page. Nothing shifts while a page loads: the scrollbar keeps its room when the age gate or a menu opens, and the hero's store strip gives each store a fixed column, so the live open or closed line cannot push the others along.
+- Speed: the home hero preloads one image per device, so a phone fetches only the phone file. The Canva flyers on store pages load as the reader scrolls near them, not with the page. Nothing shifts while a page loads: on a first visit scrolling is locked from the first paint, so the scrollbar does not vanish when the age gate opens; the medium UI typeface is preloaded with the display and body faces, so the hero text does not rewrap; and from 600px up the hero's store strip gives each store a fixed column, so the live open or closed line cannot push the others along.
 
 ## SEO
 
