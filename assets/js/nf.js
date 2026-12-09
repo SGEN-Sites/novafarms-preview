@@ -474,6 +474,23 @@
     $$('.hrs tr[data-day]').forEach(function (tr) { tr.classList.toggle('today', tr.getAttribute('data-day') === day); });
   }
 
+  /* ---------- Canva flyers: each frame waits in its <noscript> until the reader is within 600px ---------- */
+  function initEmbeds() {
+    var boxes = $$('[data-later]');
+    if (!boxes.length) return;
+    var put = function (el) {
+      var ns = $('noscript', el);
+      if (!ns || el.getAttribute('data-done')) return;
+      el.setAttribute('data-done', '1');
+      el.insertAdjacentHTML('beforeend', ns.textContent);
+    };
+    if (!('IntersectionObserver' in w)) { boxes.forEach(put); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { put(e.target); io.unobserve(e.target); } });
+    }, { rootMargin: '600px 0px' });
+    boxes.forEach(function (b) { io.observe(b); });
+  }
+
   /* ---------- light parallax: gulls, the creed farmer, the canopy peek, editorial and Our Story heroes ---------- */
   function initParallax() {
     if (RM) return;
@@ -514,5 +531,6 @@
   run('search', initSearch);
   run('article', initArticle);
   run('hours', initHours);
+  run('embeds', initEmbeds);
   run('parallax', initParallax);
 })();

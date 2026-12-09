@@ -40,6 +40,7 @@ Every publish is one commit in this repository. Nothing is force-pushed, so any 
 - A store chip in the header, and a slim bar at the bottom of the screen that appears after the hero: Shop, Map or Directions, Call, and Rewards or Deals, all for the chosen store. On phones the bar also carries the store chooser; on desktop the header chip does that, so there is never a second chooser.
 - Search over 117 pages, the age gate, breadcrumbs on every inner page, and an HTML sitemap at /sitemap/.
 - Motion: headline reveals, section transitions, layered depth and parallax, card reveals. All of it is off for visitors who ask for reduced motion, and no content depends on it.
+- Speed: the home hero preloads one image per device, so a phone fetches only the phone file. The Canva flyers on store pages load as the reader scrolls near them, not with the page. Nothing shifts while a page loads: the scrollbar keeps its room when the age gate or a menu opens, and the hero's store strip gives each store a fixed column, so the live open or closed line cannot push the others along.
 
 ## SEO
 
@@ -65,7 +66,7 @@ Every publish is one commit in this repository. Nothing is force-pushed, so any 
 5. Store details: parking is confirmed for Dracut and New Britain only, accessibility for none of the six, payment methods for Woodbury only. The rest are marked "Pending confirmation".
 6. Review of the draft education: nine category guides, the 36-term glossary, the first visit guide and the state rules summary.
 7. The live store menus refuse automated checks (HTTP 403), so their links were checked by address, not by opening them.
-8. Google Maps and the Canva flyers load from those services.
+8. Google Maps and the Canva flyers load from those services. The flyers load only as the reader scrolls near them, because Canva's player is heavy and sets third-party cookies.
 9. The web licence for Helvetica Neue LT Std Extended and Gill Sans.
 10. On the state-scale maps, the Dracut and Attleboro pins sit a little north and south of their true positions so the three Massachusetts pins do not overlap. Directions use the exact addresses.
 11. 38 live page titles run past the roughly 60 characters search results show. They are kept word for word to protect rankings; shortening them is Nova Farms' call.

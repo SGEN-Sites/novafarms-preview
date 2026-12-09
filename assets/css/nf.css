@@ -1,4 +1,5 @@
 
+html{scrollbar-gutter:stable}
 .fx-hz{position:relative}
 .fx-hz .hz-w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.1em .06em .16em;margin:-.1em -.06em -.16em}
 .fx-hz .hz-w>span{display:inline-block;transition:transform .95s var(--out) calc(var(--i,0)*55ms + .12s)}
@@ -416,6 +417,7 @@ h1,h2,h3,.h1,.h2,.h3{overflow-wrap:break-word}
 .cs-other a{display:grid;justify-items:center;gap:6px;min-width:96px;padding:0 4px;text-decoration:none;font:700 .72rem/1.1 var(--ui);letter-spacing:.06em;text-transform:uppercase;text-align:center}
 .cs-other img,.cs-other .obj-star{width:64px;height:64px;object-fit:contain;transition:transform .5s var(--spring)}
 .cs-other a:hover img{transform:translateY(-6px) rotate(-10deg)}
+@media (min-width:37.5rem){.h-hero__bar li{flex:1 0 22.5rem;min-width:0;overflow:hidden}}
 .lx-hero{position:relative;isolation:isolate;overflow:hidden;background:var(--nightsky);color:var(--white);padding:calc(var(--hh) + clamp(36px,6vw,90px)) 0 clamp(90px,12vw,170px)}
 .lx-hero .stars{opacity:.7}
 .lx-hero__g{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(30px,5vw,80px);align-items:center}
