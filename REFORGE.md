@@ -71,13 +71,15 @@ Every publish is one commit in this repository. Nothing is force-pushed, so any 
 10. On the state-scale maps, the Dracut and Attleboro pins sit a little north and south of their true positions so the three Massachusetts pins do not overlap. Directions use the exact addresses.
 11. 38 live page titles run past the roughly 60 characters search results show. They are kept word for word to protect rankings; shortening them is Nova Farms' call.
 
-## Checks run (2026-12-09, on the build in this commit)
+## Checks run (2026-12-09)
 
 - Build: no long dashes, `noindex` on every page, one H1 per page.
-- Links: 29,727 local links, images and srcset entries across 120 HTML files, and 295 in-page links. None broken.
+- Links: 29,854 local links, images and srcset entries across 120 HTML files, and 295 in-page links. None broken.
 - SEO: the counts above (titles, descriptions, headings, structured data that parses, image alt and size).
-- Browser: all 119 pages load with no script errors and no failed requests.
-- Script off: home, Learn, locations, a store page, an article, a category page and Our Story show all their text.
-- Click-through, 35 checks at 1440px and 390px: the five mega menus open and close; choosing a store is remembered and carries to the quick bar and the Shop menu links; deal tabs; Learn stream, topic and show more; the glossary filter; the directory state filter and map and card sync; search; article contents and progress; the phone drawer.
+- Browser: on the live preview, all 119 pages loaded with no script errors (checked before the loading changes above; the one missing file it found, the home hero video, was fixed). After the loading changes, the home, Learn and locations pages, and the home page on a phone, show no script errors on the live preview.
+- Script off: home, Learn, locations, a store page, an article, a category page and Our Story show all their text, and a store page's flyer still shows.
+- Click-through on the live preview, 35 checks at 1440px and 390px, all passing: the five mega menus open and close; choosing a store is remembered and carries to the quick bar and the Shop menu links; deal tabs; Learn stream, topic and show more; the glossary filter; the directory state filter and map and card sync; search; article contents and progress; the phone drawer.
+- Loading: on the home page, in Chrome with visible scrollbars, nothing shifts on a first visit (age gate open) or a return visit, at 1350px and at 412px. A phone fetches only the phone hero image, and store-page flyers load only as the reader nears them.
+- Age gate: a first visit is locked behind the gate and unlocks on "yes"; a return visit has no gate; if the site script fails to load, the page still scrolls.
 - Layout: no text cut off at 360, 390, 768, 1024 or 1440px on the pages checked (the brand marquee scrolls past the edge on purpose).
 - Credentials: none in this repository. The publish step refuses to copy any file that contains one.
