@@ -9,6 +9,39 @@
 
 Every publish is one commit in this repository. Nothing is force-pushed, so any version can be restored with `git revert`.
 
+## Revision 3 (2026-12-10): the brand card pass
+
+The whole preview was brought onto the Nova Farms brand card and the owner's revision notes.
+
+**Brand**
+- Type from the brand card: Helvetica Neue LT Extended 93 Black for display lines, 73 Bold Extended for headlines and eyebrows (tracked .3em), 53 Extended for supporting lines, Helvetica Neue 75 Bold for buttons, and Helvetica for body text (1.5 line height, .025em tracking). More space under every headline.
+- Colour: navy #132B45 and lime #A1D33E, with the darker field green as the only lime used for text on light grounds. No white text on lime.
+- Buttons are hard-edged rectangles everywhere; each primary and ghost pair shares one height.
+- Textures from the brand kit (tone-on-tone waves and stripes) as section grounds, plus the kit's farm photography.
+- Motion, "Rows & Waves": crop-row stripe wipes on images, horizon headline rises, slow drifting grounds, gentle tilt and glare on cards. All of it is off for visitors who ask for reduced motion.
+
+**Changes asked for**
+- The floating gulls (home hero, Our Story) and the peeking farmer are gone.
+- Shop by Category: the cartoon sunrise arch is gone. Each category has a large product stage over a blurred farm photo or a brand texture, revealed with a crop-row wipe. Hover and focus still switch it; phones get a two-column grid.
+- Edibles shows the Hashables jar (Electric Grape, from hashables.com) everywhere a category appears. Beverages shows a plain, unbranded can.
+- Mega menus rebuilt: square category tiles in a five by two grid ("Concentrates" fits), the chosen store and its deals, a night-sky map in Visit Us.
+- The header stays pinned while scrolling, on desktop and phones.
+- The quick bar has equal padding on both sides, appears on every page after the hero (short pages too) and hides over the footer.
+- Store picker: a night-sky map of the Northeast that leans with the pointer; hovering or focusing a store lights its pin and state; stores grouped by state with live open status; "Use my location" sorts nearest first. On phones it is a full-screen sheet.
+- Phone drawer rebuilt: the store chip, nine category tiles, then Learn, Visit Us, Rewards and About as one-open-at-a-time sections, with Shop now and Find a store pinned at the bottom.
+- Learn: bigger image-led cards with modest corners and whole covers (titles baked into cover images are no longer cropped); the editorial topics panel is no longer boxy; phone cards are full width.
+- /shop/: the hero's blank space is gone. A ring of the nine category objects turns slowly and can be dragged.
+- Our Brands: a new hero, no circle logos in the brand rows.
+- Our Story (home and /about/): the long capitals paragraph is now a Title Case subhead and sentence-case text, with more space.
+- New homepage FAQ: eight questions with Nova Farms' existing answers, as an accessible accordion, with FAQPage structured data.
+- Phones: article cards, category rows and deal rows were redone for small screens.
+- Headlines never break a word across lines: a long word such as "Massachusetts" sets the headline size at narrow and very wide screens.
+
+**Corrections**
+- Zonked is spelled Zzzonked, as on the brand card.
+- New Britain's store photo was a campaign graphic; it now shows the store.
+- Every result on /search/ linked to a missing page; results now open the right page.
+
 ## Kept from the existing build
 
 | Existing component | In this preview |
@@ -49,7 +82,8 @@ Every publish is one commit in this repository. Nothing is force-pushed, so any 
 - Each canonical points to the same address on novafarms.com.
 - Structured data on every page: Organization, WebSite with search, and breadcrumbs, plus Store (LocalBusiness) with hours and address on store pages, FAQPage, BlogPosting, DefinedTermSet for the glossary, Brand, and CollectionPage and ItemList where they apply.
 - /sitemap.xml is an index over four sitemaps (pages, shop, learn, locations: 118 addresses). robots.txt blocks crawling of the preview, and its comments hold the production version.
-- All 3,052 images have alt text, width and height.
+- All 4,906 images have alt text, width and height.
+- 42 pages keep live titles longer than 65 characters or live descriptions outside 50 to 170 characters, word for word (37 as on the existing build, 4 with only a dash changed, and Our Story). The preview does not rewrite them; that belongs to the SEO work on the production site.
 - Redirects: none needed. Every address of the live site and of the existing build is kept (`URL-MAP.csv`). The store menus (novafarms.com/stores/... and /shop/[store]/categories/...) stay on the live store platform.
 
 ## Corrections to carried-over content
@@ -67,19 +101,22 @@ Every publish is one commit in this repository. Nothing is force-pushed, so any 
 6. Review of the draft education: nine category guides, the 36-term glossary, the first visit guide and the state rules summary.
 7. The live store menus refuse automated checks (HTTP 403), so their links were checked by address, not by opening them.
 8. Google Maps and the Canva flyers load from those services. The flyers load only as the reader scrolls near them, because Canva's player is heavy and sets third-party cookies.
-9. The web licence for Helvetica Neue LT Std Extended and Gill Sans.
+9. The web licence for the brand card's typefaces: Helvetica Neue LT Extended (93, 73, 53), Helvetica Neue 75 and Helvetica. The preview serves them from the brand card files.
+12. The Beverages category image is a generated, unbranded can, because no Nova Farms beverage product photo was supplied. Swap it for a real product photo when there is one.
 10. On the state-scale maps, the Dracut and Attleboro pins sit a little north and south of their true positions so the three Massachusetts pins do not overlap. Directions use the exact addresses.
 11. 38 live page titles run past the roughly 60 characters search results show. They are kept word for word to protect rankings; shortening them is Nova Farms' call.
 
-## Checks run (2026-12-09)
+## Checks run (2026-12-10)
 
 - Build: no long dashes, `noindex` on every page, one H1 per page.
-- Links: 29,854 local links, images and srcset entries across 120 HTML files, and 295 in-page links. None broken.
+- Links: 37,948 local links, images and srcset entries across 120 HTML files, and 436 in-page links. None broken. URL map: every live sitemap address and every address of the existing build is in the build.
 - SEO: the counts above (titles, descriptions, headings, structured data that parses, image alt and size).
-- Browser: on the live preview, all 119 pages loaded with no script errors (checked before the loading changes above; the one missing file it found, the home hero video, was fixed). After the loading changes, the home, Learn and locations pages, and the home page on a phone, show no script errors on the live preview.
-- Script off: home, Learn, locations, a store page, an article, a category page and Our Story show all their text, and a store page's flyer still shows.
-- Click-through on the live preview, 35 checks at 1440px and 390px, all passing: the five mega menus open and close; choosing a store is remembered and carries to the quick bar and the Shop menu links; deal tabs; Learn stream, topic and show more; the glossary filter; the directory state filter and map and card sync; search; article contents and progress; the phone drawer.
-- Loading: on the home page, in Chrome with visible scrollbars, nothing shifts on a first visit (age gate open) or a return visit, at 1350px and at 412px. A phone fetches only the phone hero image, and store-page flyers load only as the reader nears them.
-- Age gate: a first visit is locked behind the gate and unlocks on "yes"; a return visit has no gate; if the site script fails to load, the page still scrolls.
-- Layout: no text cut off at 360, 390, 768, 1024 or 1440px on the pages checked (the brand marquee scrolls past the edge on purpose).
+- Browser: all 119 pages loaded at 390px with no script errors and no failed requests. At 1440px the same, except three Learn cover images that the browser stopped fetching when it moved on to the next page; the files exist and load.
+- Safari engine (WebKit): home, Shop, Edibles, Editorial, an article, Our Brands, Locations and a store page at 390px and 1440px: the brand fonts load, nothing runs past the screen edge, no word breaks, no script errors.
+- Click-through, 37 checks at 1440px and 390px, all passing: the five mega menus; the store-first Shop flow (a category, then the store picker, then that store's live menu); choosing a store is remembered and carries to the quick bar and the menus; deal tabs; Learn stream, topic and show more; the glossary filter; the directory filter and map; search; article contents and progress; the phone drawer.
+- Headings: no word breaks inside a word in any H1 or H2 on the article, category and store pages checked, from 360px to 2560px. A heading with one very long word steps down in size instead.
+- Quick bar: hidden at the top of the page, shown once the reader is well into it, and gone before the footer.
+- Overlays: with the store picker, search or the phone drawer open in Chrome with visible scrollbars, the scrollbar space takes the colour of the page behind the dimmed layer, so there is no strip at the right edge.
+- Layout: no text cut off at 390px and 1440px on 12 key pages (the brand marquee scrolls past the edge on purpose).
+- Review: an independent review of every item in this revision and of 120 rules carried over from earlier client previews; its failures were fixed and rechecked. Still open after it: a few long store and article chapters show one or two screens of text only on a phone, and the store photos were not checked one by one for third-party posters.
 - Credentials: none in this repository. The publish step refuses to copy any file that contains one.
