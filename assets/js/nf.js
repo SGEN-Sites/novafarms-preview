@@ -2143,6 +2143,8 @@
 
 ;
 /* nf-time.js · home page interactions (revision 3, owner: "Farmacy-level interactivity").
+   (Owner, 2026-12-10: the map is the previous flat map again; the 3D plane, beams, sky and map drag were removed, so
+   the scrubber below now only sets each store tile's status and the open count.)
    1. Find Us day/night scrubber: drag the sun (a range input) or drag across the map; the sky blends from day through
       dusk to night, and each store's star lights or dims by that store's own hours for the chosen weekday (the hours
       are rendered from STORES into data-nt-h; nothing is invented). Default: the stores' current local time (Eastern).
@@ -2187,7 +2189,7 @@
   function initTime() {
     var box = $('[data-nt]'), map = $('.h-find .map');
     if (!box || !map) return;
-    var range = $('[data-nt-range]', box), sky = $('.nt-sky', map);
+    var range = $('[data-nt-range]', box);
     var sec = box.closest('.h-find');
     var items = $$('[data-stl] li[data-nt-h]', sec).map(function (li) {
       var h = null; try { h = JSON.parse(li.getAttribute('data-nt-h')); } catch (e) {}
@@ -2198,13 +2200,9 @@
     var dayBtns = $$('[data-nt-day]', box);
     var now = nyNow(), day = now.day, liveT = 0;
     box.hidden = false;
-    map.classList.add('nt-on');
     sec.classList.add('h-find--nt');
     items.forEach(function (it) {
       if (!it.pin) return;
-      if (!$('.nt-beam', it.pin)) { var bm = d.createElement('i'); bm.className = 'nt-beam'; bm.setAttribute('aria-hidden', 'true'); it.pin.insertBefore(bm, it.pin.firstChild); }
-      var t = $('.pin__t', it.pin);
-      if (t && !$('.nt-pst', t)) { var b = d.createElement('b'); b.className = 'nt-pst'; t.appendChild(b); it.tag = b; }
       it.label = it.pin.getAttribute('aria-label') || it.name;
     });
 
@@ -2216,17 +2214,6 @@
     }
     function paint() {
       var m = +range.value, s = sun(m);
-      if (RM) s = s > 0.66 ? 1 : s > 0.2 ? 0.5 : 0; // instant states: day, dusk or night, no in-between blend
-      var dusk = 1 - Math.abs(2 * s - 1);
-      map.style.setProperty('--nt-d', s.toFixed(3));
-      map.style.setProperty('--nt-k', dusk.toFixed(3));
-      map.style.setProperty('--nt-n', (1 - s).toFixed(3));
-      map.style.setProperty('--nt-has', mix(C.hasN, C.hasD, s));
-      map.style.setProperty('--nt-st', mix(C.stN, C.stD, s));
-      map.style.setProperty('--nt-sk', mix(C.skN, C.skD, s));
-      map.style.setProperty('--nt-ek', mix(C.ekN, C.ekD, s));
-      map.style.setProperty('--nt-x', mix(C.xN, C.xD, s));
-      map.style.setProperty('--nt-x2', mix(C.x2N, C.x2D, s));
       box.classList.toggle('nt--day', s >= 0.5);
       var open = [], at = clock(m);
       items.forEach(function (it) {
@@ -2239,7 +2226,6 @@
           it.pin.classList.toggle('nt-open', st.open);
           it.pin.classList.toggle('nt-shut', !st.open);
           it.pin.setAttribute('aria-label', it.label + ': ' + (st.open ? 'open' : 'closed') + ' at ' + at + ' on ' + DAYN[day]);
-          if (it.tag) it.tag.textContent = st.open ? 'Open' : 'Closed';
         }
       });
       $('[data-nt-time]', box).textContent = at;
@@ -2272,30 +2258,6 @@
     });
     $('[data-nt-reset]', box).addEventListener('click', function () { now = nyNow(); day = now.day; range.value = String(now.min); paint(); });
 
-    // drag across the map itself: horizontal drags scrub time (the full map width is 12 hours); vertical moves stay
-    // page scroll (touch-action: pan-y), and a tap on a pin is still a tap
-    var drag = null, moved = false;
-    map.addEventListener('pointerdown', function (e) {
-      if (e.button > 0) return;
-      drag = { x: e.clientX, y: e.clientY, v: +range.value, w: map.getBoundingClientRect().width || 300, on: false, id: e.pointerId };
-      moved = false;
-    });
-    map.addEventListener('pointermove', function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.on) {
-        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 10) drag = null; return; }
-        drag.on = true; moved = true; map.classList.add('nt-drag');
-        try { map.setPointerCapture(e.pointerId); } catch (er) {}
-      }
-      var v = Math.round(drag.v + dx / drag.w * 720);
-      range.value = String(((v % 1440) + 1440) % 1440);
-      schedule();
-    });
-    var end = function () { if (drag && drag.on) map.classList.remove('nt-drag'); drag = null; };
-    map.addEventListener('pointerup', end);
-    map.addEventListener('pointercancel', end);
-    map.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     // tile focus lights its pin (site.js already pairs hover and pin clicks)
     var pins = $$('[data-pin]', map);
     function hl(id) { pins.forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pin') === id); }); items.forEach(function (it) { it.li.classList.toggle('on', it.id === id); }); }
@@ -2308,24 +2270,6 @@
     mine();
     d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-choose]')) setTimeout(mine, 60); });
     w.addEventListener('storage', mine);
-    // a gentle pointer tilt on fine pointers: at most 8deg each way, eased; flat under reduced motion
-    if (!RM && w.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      var wrap = map.parentNode, tx = 0, ty = 0, gx = 0, gy = 0, running = false;
-      var step = function () {
-        tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12;
-        map.style.setProperty('--tx', tx.toFixed(4)); map.style.setProperty('--ty', ty.toFixed(4));
-        if (Math.abs(gx - tx) > 0.001 || Math.abs(gy - ty) > 0.001) raf(step); else running = false;
-      };
-      var go = function () { if (!running) { running = true; raf(step); } };
-      wrap.addEventListener('pointermove', function (e) {
-        if (e.pointerType !== 'mouse' || (drag && drag.on)) return;
-        var r = map.getBoundingClientRect();
-        gx = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
-        gy = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
-        go();
-      });
-      wrap.addEventListener('pointerleave', function () { gx = 0; gy = 0; go(); });
-    }
     paint();
   }
 
@@ -2347,7 +2291,30 @@
   }
 
   function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-time.js ' + name, e); } }
+  /* owner (2026-12-10): on phones the hero's glowing starburst sits centred in the empty sky between the header and the
+     tagline plate, as a focal point. The space depends on the phone's height, so measure it: the star takes up to 70% of
+     the gap (at most 150px) and stays hidden when the gap is under 80px, so it never touches the header or the words. */
+  function initStar() {
+    var hero = $('.h-hero'), star = $('.h-hero__star'), plate = $('.h-hero__plate'), hdr = $('header');
+    if (!hero || !star || !plate) return;
+    var mq = w.matchMedia('(max-width: 37.4375rem)');
+    function place() {
+      if (!mq.matches) { star.classList.remove('h-hero__star--ph'); star.style.removeProperty('--st-y'); star.style.removeProperty('--st-s'); return; }
+      var hb = hero.getBoundingClientRect(), top = hdr ? Math.max(0, hdr.getBoundingClientRect().bottom - hb.top) : 64;
+      var gap = plate.getBoundingClientRect().top - hb.top - top;
+      var size = Math.min(150, Math.round(gap * 0.7));
+      star.classList.toggle('h-hero__star--ph', size >= 56 && gap >= 80);
+      star.style.setProperty('--st-y', Math.round(top + gap / 2) + 'px');
+      star.style.setProperty('--st-s', size + 'px');
+    }
+    place();
+    w.addEventListener('resize', place);
+    w.addEventListener('load', place);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(place);
+  }
+
   run('time', initTime);
+  run('star', initStar);
   run('creed', initCreed);
 })();
 
