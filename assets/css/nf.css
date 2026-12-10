@@ -3308,6 +3308,8 @@ html:not(.js) .vx-mine,html:not(.js) .lcx-f{display:none}
 .stc-tiles--txt .stc-t__p svg{width:36px;height:36px}
 .row .row__pic.vxq{aspect-ratio:auto;overflow:visible;justify-content:center;box-shadow:none}
 @media (max-width:899px){.stc-tiles--txt{grid-template-columns:minmax(0,1fr)}}
+.vhx-border .vx-route{min-height:0;width:100%}
+@media (max-width:68.75rem){.vhx-border .vx-route{aspect-ratio:auto}.vhx-border .vx-route .vx-route__b{position:relative;padding-top:clamp(150px,24vw,230px)}}
 @property --crw{syntax:"<length>";inherits:false;initial-value:34px}
 @keyframes ms-crw{from{--crw:0px}to{--crw:34px}}
 @keyframes ms-settle{from{scale:1.12}}
