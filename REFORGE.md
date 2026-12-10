@@ -105,6 +105,7 @@ The whole preview was brought onto the Nova Farms brand card and the owner's rev
 12. The Beverages category image is a generated, unbranded can, because no Nova Farms beverage product photo was supplied. Swap it for a real product photo when there is one.
 10. On the state-scale maps, the Dracut and Attleboro pins sit a little north and south of their true positions so the three Massachusetts pins do not overlap. Directions use the exact addresses.
 11. 38 live page titles run past the roughly 60 characters search results show. They are kept word for word to protect rankings; shortening them is Nova Farms' call.
+13. Join our rewards (/joinloyalty/): the sign-up form is a design preview and is not connected. At launch it needs connecting to Nova Farms' loyalty platform (Alpine IQ). Until then, a valid submit sends nothing and stores nothing, and points the visitor to the chosen store's existing sign-up link. Also to confirm: the URL of the loyalty program's terms (none was found in the sources, so the consent box links to the Privacy Policy), and whether there is a birthday reward or any figure (points per dollar, discounts) to show. None appears in the sources, so the page names none.
 
 ## Checks run (2026-12-10)
 

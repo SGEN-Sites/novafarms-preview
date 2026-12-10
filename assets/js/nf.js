@@ -872,6 +872,25 @@
 })();
 
 ;
+/* nf-ext.js: links to the live Nova Farms store menus and to other sites open in a new tab (owner, 2026-12-10).
+   The live store menu (novafarms.com/stores/...) answers "403 Forbidden" when it is opened inside a framed view, such
+   as a phone preview tool; opened as its own page it is the same link the live site uses. The preview stays open
+   behind it. One capturing listener covers static links and the ones the store picker writes at run time. */
+(function () {
+  'use strict';
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.target) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (!/^https?:$/.test(u.protocol) || u.host === location.host) return;
+    a.target = '_blank';
+    var r = (a.getAttribute('rel') || '').split(/\s+/).filter(Boolean);
+    if (r.indexOf('noopener') < 0) r.push('noopener');
+    a.setAttribute('rel', r.join(' '));
+  }, true);
+})();
+
+;
 /* nf-fit.js: no headline ever breaks a word across lines (owner: no cut text).
    The brand display faces (HNE 93 Black, 73 Bold Extended) are very wide, so a long word such as "MASSACHUSETTS"
    or "CONCENTRATES" can be wider than its column at some widths, and the overflow-wrap safety net then splits it.
@@ -1338,6 +1357,137 @@
   run('rails', initRails);
   run('faq', initFaq);
   run('ring', initRing);
+})();
+
+;
+/* nf-join.js · Join our rewards (/joinloyalty/): the sign-up form.
+   A design preview: it validates on the page, fills the progress rows, and on a valid submit shows the success state
+   with the chosen store's existing sign-up link. It makes no request and stores nothing (no fetch, no storage, and the
+   inputs carry no name attribute). Runs only when the form is on the page. No dependencies. */
+(function () {
+  'use strict';
+  var d = document, w = window;
+  var f = d.getElementById('jn-f');
+  if (!f) return;
+  var RM = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || d).querySelector(s); };
+  var el = function (id) { return d.getElementById('jn-' + id); };
+
+  /* today and the latest birth date that is 21 or older, as YYYY-MM-DD in local time */
+  var now = new Date();
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  el('dob').setAttribute('max', today);
+  function age(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m) return NaN;
+    var y = +m[1], mo = +m[2], da = +m[3];
+    var dt = new Date(y, mo - 1, da);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da) return NaN;
+    var a = now.getFullYear() - y;
+    if (now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < da)) a--;
+    return a;
+  }
+  var digits = function (v) { var s = String(v).replace(/\D/g, ''); return s.length === 11 && s.charAt(0) === '1' ? s.slice(1) : s; };
+
+  /* each check returns '' when the answer is fine, or the message to show */
+  var RULES = {
+    first: function (v) { return v.trim() ? '' : 'Please enter your first name.'; },
+    last: function (v) { return v.trim() ? '' : 'Please enter your last name.'; },
+    dob: function (v) {
+      if (!v) return 'Please enter your date of birth.';
+      var a = age(v);
+      if (isNaN(a) || a > 120) return 'Please enter a real date of birth.';
+      if (a < 0) return 'That date is in the future. Please check it.';
+      if (a < 21) return 'You need to be 21 or older to join Nova Loyal.';
+      return '';
+    },
+    phone: function (v) {
+      if (!v.trim()) return 'Please enter your mobile number.';
+      return digits(v).length === 10 ? '' : 'Please enter a 10-digit mobile number, like (555) 555 0123.';
+    },
+    email: function (v) {
+      if (!v.trim()) return 'Please enter your email.';
+      return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[A-Za-z]{2,}$/.test(v.trim()) ? '' : 'Please enter an email like you@example.com.';
+    },
+    store: function (v) { return v ? '' : 'Please choose your store.'; },
+    tc: function (v, input) { return input.checked ? '' : 'Please tick the box to agree before you join.'; }
+  };
+  var KEYS = ['first', 'last', 'dob', 'phone', 'email', 'store', 'tc'];
+  var shown = {};
+
+  function check(k, show) {
+    var input = el(k), msg = RULES[k](input.value || '', input), box = $('[data-fld="' + k + '"]', f), err = el(k + '-err');
+    if (show) shown[k] = true;
+    var bad = !!msg && !!shown[k];
+    box.classList.toggle('is-ok', !msg);
+    box.classList.toggle('is-bad', bad);
+    if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    err.textContent = bad ? msg : '';
+    return !msg;
+  }
+
+  /* the progress rows: one row lights per finished field */
+  var meter = $('[data-jn-meter]'), rows = meter ? meter.querySelectorAll('li') : [], bar = meter && $('.jn-meter__r', meter);
+  var count = meter && $('[data-jn-count]', meter), note = meter && $('[data-jn-msg]', meter);
+  var MSG = ['Fill in each field to light up a row.', 'Nice start.', 'Nice start.', 'Keep going.', 'Over halfway.', 'Almost there.', 'One more to go.', 'All set. Hit Join now.'];
+  function meterUpd() {
+    var n = 0;
+    KEYS.forEach(function (k) { if (!RULES[k](el(k).value || '', el(k))) n++; });
+    if (!meter) return n;
+    for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('on', i < n);
+    count.textContent = n;
+    bar.setAttribute('aria-valuenow', n);
+    note.textContent = MSG[n];
+    meter.classList.toggle('is-full', n === KEYS.length);
+    return n;
+  }
+
+  KEYS.forEach(function (k) {
+    var input = el(k);
+    var live = function () { check(k, false); meterUpd(); };
+    input.addEventListener('input', live);
+    input.addEventListener('change', function () { check(k, k === 'store' || k === 'tc'); meterUpd(); });
+    input.addEventListener('blur', function () { if (input.value || shown[k]) check(k, true); meterUpd(); });
+  });
+  /* phone: tidy the number into (555) 555 0123 once the reader leaves the field */
+  el('phone').addEventListener('blur', function () {
+    var s = digits(this.value);
+    if (s.length === 10) { this.value = '(' + s.slice(0, 3) + ') ' + s.slice(3, 6) + ' ' + s.slice(6); check('phone', true); }
+  });
+
+  var done = el('done'), go = $('.jn-go', f);
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var firstBad = null;
+    KEYS.forEach(function (k) { if (!check(k, true) && !firstBad) firstBad = el(k); });
+    meterUpd();
+    if (firstBad) {
+      firstBad.focus();
+      if (!RM && go) { go.classList.remove('jn-shake'); void go.offsetWidth; go.classList.add('jn-shake'); }
+      return;
+    }
+    var opt = el('store').options[el('store').selectedIndex];
+    $('[data-jn-name]', done).textContent = ', ' + el('first').value.trim();
+    $('[data-jn-store]', done).textContent = opt.textContent;
+    var fin = $('[data-jn-finish]', done);
+    if (opt.getAttribute('data-signup')) fin.setAttribute('href', opt.getAttribute('data-signup'));
+    f.hidden = true;
+    if (meter) meter.hidden = true;
+    done.hidden = false;
+    done.classList.remove('go');
+    void done.offsetWidth;
+    done.classList.add('go');
+    el('done-h').focus({ preventScroll: true });
+    var top = done.getBoundingClientRect().top;
+    if (top < 80 || top > w.innerHeight * 0.6) w.scrollTo({ top: w.pageYOffset + top - 120, behavior: RM ? 'auto' : 'smooth' });
+  });
+  $('[data-jn-back]', done).addEventListener('click', function () {
+    done.hidden = true; done.classList.remove('go');
+    f.hidden = false;
+    if (meter) meter.hidden = false;
+    el('first').focus();
+  });
+  meterUpd();
 })();
 
 ;
