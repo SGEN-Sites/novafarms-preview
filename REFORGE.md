@@ -119,4 +119,6 @@ The whole preview was brought onto the Nova Farms brand card and the owner's rev
 - Overlays: with the store picker, search or the phone drawer open in Chrome with visible scrollbars, the scrollbar space takes the colour of the page behind the dimmed layer, so there is no strip at the right edge.
 - Layout: no text cut off at 390px and 1440px on 12 key pages (the brand marquee scrolls past the edge on purpose).
 - Review: an independent review of every item in this revision and of 120 rules carried over from earlier client previews; its failures were fixed and rechecked. Still open after it: a few long store and article chapters show one or two screens of text only on a phone, and the store photos were not checked one by one for third-party posters.
+- Live preview (commit 42c5361, https://sgen-sites.github.io/novafarms-preview/): the 37 click-through checks pass; all 119 pages load at 390px with no script errors; the 404 page answers unknown addresses; the removed gull and farmer images are gone.
+- Speed (Lighthouse 12, live preview): phone 89 to 92, desktop 96 to 98, accessibility 100 and best practices 100 on home, Edibles, the Woodbury store page and an article; no layout shift on any of them.
 - Credentials: none in this repository. The publish step refuses to copy any file that contains one.
