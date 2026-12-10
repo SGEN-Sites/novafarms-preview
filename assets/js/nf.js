@@ -2142,6 +2142,71 @@
 })();
 
 ;
+/* nf-quiz.js · "Myth or fact?" cards on Learn ([data-mf], markup in src/templates/quiz.mjs).
+   Each card's answer is in the HTML; here it is hidden (inert, aria-hidden) until the reader taps Myth or Fact. Then
+   the card flips (CSS rotateY; with reduced motion the faces swap at once), the back says Correct or Not quite, focus
+   moves to the back, and the score line fills ("You got 3 of 8"). Try again turns every card back. State lives in
+   memory only: nothing is stored. Failures are contained; without this script every answer shows under its card. */
+(function () {
+  'use strict';
+  var d = document, w = window;
+  var RM = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || d).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+  function hide(el, on) { if (!el) return; if (on) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); } else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); } }
+  function init(sec) {
+    var cards = $$('[data-mf-card]', sec), segs = $$('.mf__m li', sec);
+    var got = $('[data-mf-got]', sec), left = $('[data-mf-left]', sec), reset = $('[data-mf-reset]', sec), row = $('[data-mf-row]', sec);
+    var n = cards.length;
+    function score() {
+      var ok = 0, done = 0;
+      cards.forEach(function (c, i) {
+        var s = c.getAttribute('data-mf-got');
+        if (s) { done++; if (s === 'ok') ok++; }
+        if (segs[i]) segs[i].className = s || '';
+      });
+      if (got) got.textContent = ok;
+      if (left) left.textContent = done === n ? 'All answered' : (n - done) + ' to go';
+    }
+    function setCard(c, on) {
+      var f = $('[data-mf-front]', c), b = $('[data-mf-back]', c);
+      hide(f, on); hide(b, !on);
+      if (!on) {
+        c.classList.remove('is-on', 'is-ok', 'is-no');
+        c.removeAttribute('data-mf-got');
+        var r = $('[data-mf-res]', c); if (r) r.textContent = '';
+      }
+    }
+    cards.forEach(function (c) {
+      setCard(c, false);
+      $$('[data-mf-pick]', c).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (c.getAttribute('data-mf-got')) return;
+          var ok = btn.getAttribute('data-mf-pick') === c.getAttribute('data-mf-a');
+          c.setAttribute('data-mf-got', ok ? 'ok' : 'no');
+          c.classList.add('is-on', ok ? 'is-ok' : 'is-no');
+          var r = $('[data-mf-res]', c); if (r) r.textContent = ok ? 'Correct' : 'Not quite';
+          var f = $('[data-mf-front]', c), b = $('[data-mf-back]', c);
+          hide(f, true); hide(b, false);
+          setTimeout(function () { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }, RM ? 0 : 450);
+          score();
+        });
+      });
+    });
+    if (reset) reset.addEventListener('click', function () {
+      cards.forEach(function (c) { setCard(c, false); });
+      score();
+      if (row) row.scrollLeft = 0;
+      var first = $('[data-mf-pick]', cards[0]);
+      if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, RM ? 0 : 450);
+    });
+    score();
+  }
+  function boot() { $$('[data-mf]').forEach(function (sec) { try { init(sec); } catch (e) { if (w.console) console.warn('nf-quiz.js', e); } }); }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+;
 /* nf-time.js · home page interactions (revision 3, owner: "Farmacy-level interactivity").
    (Owner, 2026-12-10: the map is the previous flat map again; the 3D plane, beams, sky and map drag were removed, so
    the scrubber below now only sets each store tile's status and the open count.)
