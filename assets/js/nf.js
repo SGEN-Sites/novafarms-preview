@@ -642,42 +642,88 @@
     new MutationObserver(function () { if (dr.classList.contains('open') && sc) sc.scrollTop = 0; }).observe(dr, { attributes: true, attributeFilter: ['class'] });
   }
 
-  /* ---------- store picker ---------- */
+  /* ---------- store picker ----------
+     revision 3b: photo tiles in one grid; a tile (hover or focus) lights its pin, its beam, its state, the legs of the
+     dashed road trip that touch it and a soft spotlight, and the map eases towards it; a pin (click or tap) lights its
+     tile, scrolls it into view and focuses it; the state buttons spotlight a state's tiles and pins; "Map" shows the
+     map on tablets and phones; the stars drift against the pointer (parallax); "Use my location" sorts the tiles by
+     straight-line distance and badges each with its miles. */
   function initPicker() {
     var sp = $('[data-picker]'); if (!sp) return;
-    var map = $('[data-sp-map]', sp), pl = map && $('.nm__pl', map), side = $('.sp__map', sp);
-    var rows = $$('[data-sp-row]', sp), pins = $$('[data-sp-pin]', sp), paths = map ? $$('path[data-st]', map) : [];
+    var map = $('[data-sp-map]', sp), pl = map && $('.nm__pl', map), side = $('.sp__map', sp), spot = $('[data-sp-spot]', sp);
+    var list = $('[data-sp-list]', sp), grid = $('.sp__grid', sp);
+    var rows = $$('[data-sp-row]', sp), pins = $$('[data-sp-pin]', sp), paths = map ? $$('path[data-st]', map) : [], legs = $$('.nm__rt line', sp);
+    var stBtns = $$('[data-sp-stb]', sp), mapT = $('[data-sp-maptog]', sp);
     var pinOf = function (id) { return pins.filter(function (p) { return p.getAttribute('data-sp-pin') === id; })[0]; };
+    var rowOf = function (id) { return rows.filter(function (r) { return r.getAttribute('data-sp-row') === id; })[0]; };
     var stOf = function (id) { var s = U.byId && U.byId(id); return s ? String(s.state).toLowerCase() : ''; };
-    var lit = null;
+    var xy = function (p) { return [parseFloat(p.style.getPropertyValue('--x')), parseFloat(p.style.getPropertyValue('--y'))]; };
+    var lit = null, curSt = null;
+    function ease(x, y, s) {
+      if (!pl) return;
+      if (x == null) { pl.style.removeProperty('--nfx'); pl.style.removeProperty('--nfy'); pl.style.removeProperty('--nfs'); return; }
+      pl.style.setProperty('--nfx', ((50 - x) * 0.24).toFixed(2) + '%');
+      pl.style.setProperty('--nfy', ((55 - y) * 0.2).toFixed(2) + '%');
+      pl.style.setProperty('--nfs', s || '1.07');
+    }
+    function spotAt(x, y) { if (spot && x != null) { spot.style.setProperty('--sx', x + '%'); spot.style.setProperty('--sy', y + '%'); } }
+    // a state lit from its button: its path, all of its pins, its tiles in front, the map eased to the pins' middle
+    function lightState(st) {
+      var mine = pins.filter(function (p) { return stOf(p.getAttribute('data-sp-pin')) === st; });
+      pins.forEach(function (p) { p.classList.toggle('on', mine.indexOf(p) >= 0); });
+      rows.forEach(function (r) { r.classList.remove('on'); });
+      legs.forEach(function (l) { l.classList.remove('on'); });
+      paths.forEach(function (p) { p.classList.toggle('on', !!st && p.getAttribute('data-st') === st); });
+      if (map) map.classList.toggle('has-on', !!st && mine.length > 0);
+      if (!mine.length) { ease(null); return; }
+      var cx = 0, cy = 0; mine.forEach(function (p) { var c = xy(p); cx += c[0]; cy += c[1]; }); cx /= mine.length; cy /= mine.length;
+      spotAt(cx, cy); ease(cx, cy, '1.05');
+    }
     function light(id) {
       lit = id;
+      if (!id && curSt) { lightState(curSt); return; }
       pins.forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-sp-pin') === id); });
       rows.forEach(function (r) { r.classList.toggle('on', r.getAttribute('data-sp-row') === id); });
+      legs.forEach(function (l) { l.classList.toggle('on', !!id && (' ' + l.getAttribute('data-rt') + ' ').indexOf(' ' + id + ' ') >= 0); });
       var st = id ? stOf(id) : '';
       paths.forEach(function (p) { p.classList.toggle('on', !!st && p.getAttribute('data-st') === st); });
       if (map) map.classList.toggle('has-on', !!id);
-      if (!pl) return;
       var p = id && pinOf(id);
-      if (p) {
-        var x = parseFloat(p.style.getPropertyValue('--x')), y = parseFloat(p.style.getPropertyValue('--y'));
-        pl.style.setProperty('--nfx', ((50 - x) * 0.24).toFixed(2) + '%');
-        pl.style.setProperty('--nfy', ((55 - y) * 0.2).toFixed(2) + '%');
-        pl.style.setProperty('--nfs', '1.07');
-      } else { pl.style.removeProperty('--nfx'); pl.style.removeProperty('--nfy'); pl.style.removeProperty('--nfs'); }
+      if (p) { var c = xy(p); spotAt(c[0], c[1]); ease(c[0], c[1]); } else ease(null);
     }
     function sel() {
       var s = U.cur ? U.cur() : null;
       pins.forEach(function (p) { p.classList.toggle('sel', !!s && p.getAttribute('data-sp-pin') === s.id); });
     }
-    // live store status in its short form ("Closed · opens 10am") wherever it must stay on one line: the picker rows
-    // (a 360px phone) and the Visit mega list. Until this runs a picker row shows the store's weekly hours
-    var ops = $$('[data-op-short]');
+    // scroll the list (never the locked page) so a tile sits in view
+    function reveal(el) {
+      if (!list || !el) return;
+      var r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
+      if (r.top >= lr.top + 8 && r.bottom <= lr.bottom - 8) return;
+      var dy = r.top - lr.top - Math.max(8, (lr.height - r.height) / 2);
+      try { list.scrollBy({ top: dy, behavior: RM ? 'auto' : 'smooth' }); } catch (e) { list.scrollTop += dy; }
+    }
+    function ping(r) { if (!r || RM) return; r.classList.remove('ping'); void r.offsetWidth; r.classList.add('ping'); setTimeout(function () { r.classList.remove('ping'); }, 950); }
+    function setSt(st) {
+      curSt = st || null;
+      stBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sp-stb') === curSt ? 'true' : 'false'); });
+      if (grid) grid.classList.toggle('has-st', !!curSt);
+      $$('[data-sp-li]', sp).forEach(function (li) { li.classList.toggle('st-on', !!curSt && li.getAttribute('data-sp-st') === curSt); });
+      if (curSt) lightState(curSt); else light(null);
+    }
+    // live status: the full form on the tiles ("Open now · till 11pm", "Opens 8am"), the pin labels too; the short
+    // form ("Closed · opens 10am") stays wherever it must keep to one line (the Visit mega list)
+    var ops = $$('[data-op-short]'), spOps = $$('[data-sp-op]', sp);
     function paintOps() {
       if (!U.openState || !U.byId) return;
       ops.forEach(function (el) {
         var st = U.openState(U.byId(el.getAttribute('data-op-short'))); if (!st) return;
         el.textContent = st.text.replace(/\s+tomorrow$/, '').replace(/\s*·\s*opens\s*$/, '');
+        el.setAttribute('data-open', st.open ? '1' : '0');
+      });
+      spOps.forEach(function (el) {
+        var st = U.openState(U.byId(el.getAttribute('data-sp-op'))); if (!st) return;
+        el.textContent = st.open ? st.text : st.text.replace(/^Closed\s*·\s*opens\s*/, 'Opens ').replace(/\s+$/, '');
         el.setAttribute('data-open', st.open ? '1' : '0');
       });
     }
@@ -689,7 +735,30 @@
       r.addEventListener('focus', function () { light(id); });
       r.addEventListener('blur', function () { if (lit === id) light(null); });
     });
-    // the map leans towards the pointer (fine pointers only)
+    // a pin: hover lights it with its tile; a click or tap brings its tile into view, focused and flashing
+    pins.forEach(function (p) {
+      var id = p.getAttribute('data-sp-pin');
+      p.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') light(id); });
+      p.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && lit === id && !(d.activeElement && d.activeElement.getAttribute('data-sp-row') === id)) light(null); });
+      p.addEventListener('click', function () {
+        var r = rowOf(id); if (!r) return;
+        if (curSt && curSt !== stOf(id)) setSt(null);
+        try { r.focus({ preventScroll: true }); } catch (e) { r.focus(); }
+        light(id); reveal(r); ping(r);
+      });
+    });
+    stBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var st = b.getAttribute('data-sp-stb'); setSt(curSt === st ? null : st);
+        if (!curSt) return;
+        var first = $('[data-sp-li][data-sp-st="' + curSt + '"]', sp); reveal(first);
+        $$('[data-sp-li][data-sp-st="' + curSt + '"] [data-sp-row]', sp).forEach(ping);
+      });
+    });
+    if (mapT) mapT.addEventListener('click', function () {
+      var on = !sp.classList.contains('map-on'); sp.classList.toggle('map-on', on); mapT.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    // the map leans towards the pointer and the two star layers drift against it (fine pointers only)
     if (FINE && !RM && side && pl) {
       var tk = false, ev = null;
       side.addEventListener('pointermove', function (e) {
@@ -699,19 +768,24 @@
           var px = Math.max(-0.5, Math.min(0.5, (ev.clientX - r.left) / r.width - 0.5)), py = Math.max(-0.5, Math.min(0.5, (ev.clientY - r.top) / r.height - 0.5));
           pl.style.setProperty('--nry', (px * 12).toFixed(2) + 'deg');
           pl.style.setProperty('--nrx', (16 - py * 10).toFixed(2) + 'deg');
+          side.style.setProperty('--ppx', (px * 2).toFixed(3)); side.style.setProperty('--ppy', (py * 2).toFixed(3));
         });
       });
-      side.addEventListener('pointerleave', function () { pl.style.removeProperty('--nry'); pl.style.removeProperty('--nrx'); });
+      side.addEventListener('pointerleave', function () { pl.style.removeProperty('--nry'); pl.style.removeProperty('--nrx'); side.style.removeProperty('--ppx'); side.style.removeProperty('--ppy'); });
     }
     new MutationObserver(function () {
-      if (sp.classList.contains('open')) { sel(); paintOps(); var a = d.activeElement; light(a && a.getAttribute ? a.getAttribute('data-sp-row') : null); var l = $('[data-sp-list]', sp); if (l && !d.activeElement.closest('.sp__scroll')) l.scrollTop = 0; }
+      if (sp.classList.contains('open')) {
+        if (curSt) setSt(null);
+        sel(); paintOps(); var a = d.activeElement; light(a && a.getAttribute ? a.getAttribute('data-sp-row') : null);
+        if (list && !(a && a.closest && a.closest('.sp__scroll'))) list.scrollTop = 0;
+      }
     }).observe(sp, { attributes: true, attributeFilter: ['class'] });
     d.addEventListener('click', function (e) { if (e.target.closest('[data-choose]')) setTimeout(sel, 0); });
     sel();
 
-    // "Use my location": sort by straight-line distance, nearest state first (same maths as the locations page)
-    var near = $('[data-sp-near]', sp), msg = $('[data-sp-msg]', sp), list = $('[data-sp-list]', sp);
-    if (near && list && U.miles) near.addEventListener('click', function () {
+    // "Use my location": sort the tiles by straight-line distance (same maths as the locations page), badge the miles
+    var near = $('[data-sp-near]', sp), msg = $('[data-sp-msg]', sp);
+    if (near && grid && U.miles) near.addEventListener('click', function () {
       if (!navigator.geolocation) { msg.textContent = 'This browser cannot share a location. Stores are listed by state.'; return; }
       near.setAttribute('aria-busy', 'true'); msg.textContent = 'Finding the stores nearest you';
       navigator.geolocation.getCurrentPosition(function (pos) {
@@ -719,15 +793,13 @@
         var la = pos.coords.latitude, lo = pos.coords.longitude, dist = {};
         (w.NF.stores || []).forEach(function (s) { if (s.lat != null && s.lng != null) dist[s.id] = U.miles(la, lo, s.lat, s.lng); });
         var dOf = function (li) { var v = dist[li.getAttribute('data-sp-li')]; return v == null ? 1e9 : v; };
-        var grps = $$('.sp__grp', list);
-        grps.forEach(function (g) { var ul = $('.sp__list', g); $$('li', ul).sort(function (a, b) { return dOf(a) - dOf(b); }).forEach(function (li) { ul.appendChild(li); }); });
-        grps.sort(function (a, b) { return Math.min.apply(null, $$('li', a).map(dOf)) - Math.min.apply(null, $$('li', b).map(dOf)); }).forEach(function (g) { list.appendChild(g); });
-        $$('[data-sp-li]', list).forEach(function (li) {
+        $$('[data-sp-li]', grid).sort(function (a, b) { return dOf(a) - dOf(b); }).forEach(function (li, i) { li.style.setProperty('--r', i); grid.appendChild(li); });
+        $$('[data-sp-li]', grid).forEach(function (li) {
           var m = dist[li.getAttribute('data-sp-li')], out = $('[data-sp-d]', li); if (m == null || !out) return;
-          var n = Math.max(1, Math.round(m)); out.textContent = 'About ' + n + (n === 1 ? ' mile' : ' miles') + ' away';
+          out.textContent = Math.max(1, Math.round(m)) + ' mi';
         });
         msg.textContent = 'Nearest first, by straight-line distance.';
-        list.scrollTop = 0;
+        if (list) list.scrollTop = 0;
       }, function () {
         near.removeAttribute('aria-busy');
         msg.textContent = 'Location was not shared, so stores stay listed by state.';
@@ -941,50 +1013,71 @@
 })();
 
 ;
-/* nf-gutter.js: no strip at the right edge while an overlay locks the page (owner rule R90, flagged on Botera).
-   html keeps scrollbar-gutter: stable, so the page never shifts when the drawer, picker or search locks scrolling.
-   With classic scrollbars (Windows Chrome) the scrollbar disappears while locked, and the browser paints its 15 to 17px
-   gutter with html's own background only: no scrim or section can reach it. So while the lock is on, html's background
-   becomes what the eye sees next to the gutter: the open overlay's scrim blended over the section at the right edge. */
+/* nf-gutter.js: no strip at the right edge while an overlay is open (owner rule R90, flagged on Botera).
+   html keeps scrollbar-gutter: stable so nothing shifts. Carl's site.js locks the page for the drawer, store picker,
+   search and age gate by setting html overflow to hidden. With classic scrollbars (Windows desktop) that hides the
+   scrollbar and leaves its 15 to 17px gutter, which Chrome paints with one flat colour only, so it can never match a
+   page with several bands behind the dimmed layer. So on those screens the scrollbar stays: the page behind is held
+   still instead (wheel and keys outside the overlay's own scroll areas do nothing, and any other scroll snaps back).
+   Phones and overlay-scrollbar browsers have no gutter, so they keep Carl's lock unchanged. */
 (function () {
   'use strict';
   var d = document, w = window, html = d.documentElement;
-  if (!('MutationObserver' in w) || !d.elementsFromPoint) return;
-  function rgba(c) {
-    // rgb() and rgba() give 0 to 255; color(srgb r g b / a), which color-mix() computes to, gives 0 to 1
-    var m = (c || '').match(/[\d.]+/g); if (!m) return null;
-    var f = /^color\(srgb/.test(c) ? 255 : 1;
-    return [m[0] * f, m[1] * f, m[2] * f, m.length > 3 ? +m[3] : 1];
-  }
-  function solid(el) {
-    for (; el && el !== html; el = el.parentElement) { var c = rgba(getComputedStyle(el).backgroundColor); if (c && c[3] > 0.5) return c; }
-    return null;
-  }
-  function paint() {
-    var x = Math.round(d.body.getBoundingClientRect().right) - 4, y = Math.round(w.innerHeight * 0.55), base = null;
-    var stack = d.elementsFromPoint(x, y);
-    for (var i = 0; i < stack.length && !base; i++) {
-      var el = stack[i];
-      if (el === html || el === d.body || el.closest('.dr, .sp, .srch, .gate, [data-qb]')) continue;
-      base = solid(el);
+  if (!('MutationObserver' in w)) return;
+  var OPEN = '.sp.open, .srch.open, .dr.open, .gate.show';
+  var holding = false, y0 = 0, gw = 0;
+  // the gutter width, measured while the page is not locked (once locked, clientWidth no longer shows it)
+  function measure() { if (html.style.overflow !== 'hidden') gw = w.innerWidth - html.clientWidth; }
+  measure(); w.addEventListener('resize', measure);
+  // the nearest scroll area under the pointer or focus; true only if it can still move in this direction
+  function canScroll(el, dy) {
+    for (; el && el !== d.body && el !== html; el = el.parentElement) {
+      var oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+        return dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+      }
     }
-    // dark grounds (navy bands, night photos): html's own night background is already the closest match
-    if (!base || (base[0] + base[1] + base[2]) / 3 < 70) return;
-    var bg = d.querySelector('.sp.open .sp__bg, .srch.open .sp__bg, .dr.open .dr__bg'), out = base;
-    if (bg) {
-      var s = rgba(getComputedStyle(bg).backgroundColor);
-      if (s) { var a = s[3]; out = [0, 1, 2].map(function (k) { return Math.round(s[k] * a + base[k] * (1 - a)); }); }
-    }
-    html.style.backgroundColor = 'rgb(' + out[0] + ',' + out[1] + ',' + out[2] + ')';
+    return false;
   }
-  var locked = false;
+  function onWheel(e) { if (!canScroll(e.target, e.deltaY)) e.preventDefault(); }
+  var KEYS = { ' ': 1, PageUp: 1, PageDown: 1, Home: 1, End: 1, ArrowUp: 1, ArrowDown: 1 };
+  function onKey(e) {
+    if (!KEYS[e.key]) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return;
+    if (!canScroll(t, e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home' ? -1 : 1)) e.preventDefault();
+  }
+  function onScroll() { if (holding && w.scrollY !== y0) w.scrollTo(w.scrollX, y0); }
+  function hold(on) {
+    if (on === holding) return;
+    holding = on;
+    if (on) {
+      y0 = w.scrollY;
+      w.addEventListener('wheel', onWheel, { passive: false });
+      w.addEventListener('keydown', onKey, true);
+      w.addEventListener('scroll', onScroll, { passive: true });
+    } else {
+      w.removeEventListener('wheel', onWheel, { passive: false });
+      w.removeEventListener('keydown', onKey, true);
+      w.removeEventListener('scroll', onScroll, { passive: true });
+    }
+  }
+  // Carl's lock() sets overflow hidden: where a gutter exists, undo it at once (before paint) and hold the page instead
   new MutationObserver(function () {
-    var now = html.style.overflow === 'hidden';
-    if (now === locked) return;
-    locked = now;
-    if (now) { (w.requestAnimationFrame || setTimeout)(function () { try { paint(); } catch (e) { /* cosmetic only */ } }); }
-    else html.style.backgroundColor = '';
+    if (html.style.overflow !== 'hidden') return;
+    if (!(gw > 0)) return; // no gutter on this screen: keep Carl's lock
+    html.style.overflow = '';
+    hold(true);
   }).observe(html, { attributes: true, attributeFilter: ['style'] });
+  // release when the last overlay closes
+  function watch() {
+    var els = d.querySelectorAll('.sp, .srch, .dr, .gate');
+    if (!els.length) return;
+    var mo = new MutationObserver(function () { if (holding && !d.querySelector(OPEN)) hold(false); });
+    for (var i = 0; i < els.length; i++) mo.observe(els[i], { attributes: true, attributeFilter: ['class'] });
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { measure(); watch(); }); else watch();
+  w.addEventListener('load', measure);
 })();
 
 ;
@@ -1491,6 +1584,92 @@
 })();
 
 ;
+/* nf-learn-x.js · revision 3b for Learn (owner, 2026-12-10: "more engaging and interactive so people are immersed").
+   - learn path: a reader ticks articles off on the article page ([data-lp-mark]); the list lives in localStorage on
+     this device only (no network). Rings ([data-lp-ring]) fill per topic and series, cards ([data-slug]) show a Read
+     check, and [data-lp-total] says how far the reader is. Without storage nothing of this shows (html.lpx is never set).
+   - swipe rows ([data-lsw]): on phones the shelves scroll sideways; a thin bar under each row shows where you are.
+   Nothing here hides content. No dependencies; reduced motion is respected in the CSS (rings and bars do not animate). */
+(function () {
+  'use strict';
+  var d = document, w = window, html = d.documentElement, KEY = 'nf-learn-read-v1';
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+  function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-learn-x.js ' + name, e); } }
+
+  /* ---------- learn path ---------- */
+  var store = null;
+  try { var t = '__nf'; w.localStorage.setItem(t, t); w.localStorage.removeItem(t); store = w.localStorage; } catch (e) { store = null; }
+  function read() { try { var v = JSON.parse(store.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function save(list) { try { store.setItem(KEY, JSON.stringify(list)); } catch (e) { /* full or blocked: keep the page usable */ } }
+  function paint() {
+    var got = read(), has = function (s) { return got.indexOf(s) > -1; };
+    $$('[data-lp-ring]').forEach(function (r) {
+      var sl = (r.getAttribute('data-lp-slugs') || '').split(' ').filter(Boolean), n = sl.filter(has).length;
+      r.style.setProperty('--p', sl.length ? Math.round(n / sl.length * 100) : 0);
+      r.classList.toggle('is-done', !!sl.length && n === sl.length);
+      var c = r.querySelector('[data-lp-n]'); if (c) c.textContent = n + '/' + sl.length;
+      r.setAttribute('role', 'img'); r.setAttribute('aria-label', n + ' of ' + sl.length + ' read');
+    });
+    $$('[data-lp-total]').forEach(function (b) {
+      var sl = (b.getAttribute('data-lp-slugs') || '').split(' ').filter(Boolean), n = sl.filter(has).length;
+      b.textContent = n ? n + ' of ' + sl.length + ' read so far.' : '';
+    });
+    $$('.pc[data-slug], .ar-ser__dots a[data-slug]').forEach(function (c) { c.classList.toggle('is-read', has(c.getAttribute('data-slug'))); });
+    $$('[data-lp-mark]').forEach(function (b) {
+      var on = has(b.getAttribute('data-lp-mark')), l = b.querySelector('[data-lp-lbl]');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (l) l.textContent = on ? 'Read: tap to undo' : 'Mark as read';
+    });
+  }
+  function initPath() {
+    if (!store) return;
+    html.classList.add('lpx');
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-lp-mark]');
+      if (b) {
+        var s = b.getAttribute('data-lp-mark'), list = read(), at = list.indexOf(s);
+        if (at > -1) list.splice(at, 1); else list.push(s);
+        save(list); paint();
+        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+        return;
+      }
+      if (e.target.closest && e.target.closest('[data-lp-reset]')) { save([]); paint(); }
+    });
+    w.addEventListener('storage', function (e) { if (e.key === KEY) paint(); });
+    w.addEventListener('pageshow', paint);
+    paint();
+  }
+
+  /* ---------- swipe rows: a position bar under each sideways shelf (phones; CSS hides it elsewhere) ---------- */
+  function initSwipe() {
+    $$('[data-lsw]').forEach(function (row) {
+      var bar = d.createElement('div'), th = d.createElement('i');
+      bar.className = 'lsw'; bar.setAttribute('aria-hidden', 'true'); bar.appendChild(th);
+      row.parentNode.insertBefore(bar, row.nextSibling);
+      var q = false;
+      function upd() {
+        q = false;
+        var max = row.scrollWidth - row.clientWidth;
+        bar.classList.toggle('lsw--off', max < 4);
+        var size = row.scrollWidth ? row.clientWidth / row.scrollWidth : 1;
+        th.style.width = (size * 100).toFixed(2) + '%';
+        th.style.transform = 'translateX(' + (max > 0 ? (row.scrollLeft / max) * ((1 - size) / size) * 100 : 0).toFixed(2) + '%)';
+      }
+      function later() { if (!q) { q = true; (w.requestAnimationFrame || setTimeout)(upd); } }
+      /* snap to the row's own side padding (a % scroll-padding would resolve against the scroller, not the page) */
+      function pad() { var l = getComputedStyle(row).paddingLeft; if (row.style.scrollPaddingInline !== l) { row.style.scrollPaddingInline = l; row.scrollLeft = 0; } }
+      pad(); w.addEventListener('resize', pad);
+      row.addEventListener('scroll', later, { passive: true });
+      w.addEventListener('resize', later);
+      upd();
+    });
+  }
+
+  run('path', initPath);
+  run('swipe', initSwipe);
+})();
+
+;
 /* nf-learn.js · the Learn destination (hub, education and editorial streams, glossary, FAQs, state rules, articles).
    Runs after nf.js (reveals, library filter, glossary filter, article progress and contents) and nf-core.js (tilt and
    glare on [data-tg]). Here:
@@ -1960,6 +2139,315 @@
   run('snap', initSnap);
   run('grid', initGrid);
   run('parallax', initPar);
+})();
+
+;
+/* nf-time.js · home page interactions (revision 3, owner: "Farmacy-level interactivity").
+   1. Find Us day/night scrubber: drag the sun (a range input) or drag across the map; the sky blends from day through
+      dusk to night, and each store's star lights or dims by that store's own hours for the chosen weekday (the hours
+      are rendered from STORES into data-nt-h; nothing is invented). Default: the stores' current local time (Eastern).
+   2. Creed scroll moment: the three creed lines light up one by one as the band scrolls through (opacity/transform
+      only, via one custom property). The photo's scroll-linked scale is nf.js's existing light parallax.
+   Both guard on their elements and do nothing without them. Reduced motion: no blend easing (the sky snaps to day,
+   dusk or night), no pin pulse, and the creed stays static and fully lit. */
+(function () {
+  'use strict';
+  var d = document, w = window;
+  var RM = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var raf = w.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+  var $ = function (s, r) { return (r || d).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+  var DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  var DAYN = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+
+  function nyNow() {
+    try {
+      var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
+      var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
+      return { day: DAYS[DAYS.indexOf(o.weekday.slice(0, 3).toLowerCase())] || 'mon', min: (+o.hour % 24) * 60 + (+o.minute) };
+    } catch (e) { var n = new Date(); return { day: DAYS[n.getDay()], min: n.getHours() * 60 + n.getMinutes() }; }
+  }
+  /** 840 -> "2:00 PM" */
+  function clock(m) { var h = Math.floor(m / 60) % 24, mm = m % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap; }
+  /** 480 -> "8am", 1380 -> "11pm" (the site's own short form) */
+  function short(m) { var h = Math.floor(m / 60) % 24, mm = m % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + ap; }
+  var smooth = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  /** daylight 0..1: sunrise 5:30 to 8:00, sunset 16:30 to 19:30 (a visual sky, not a store fact) */
+  function sun(m) { return m < 720 ? smooth((m - 330) / 150) : smooth((1170 - m) / 180); }
+  function mix(a, b, t) { return 'rgba(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(',') + ',' + (a[3] + (b[3] - a[3]) * t).toFixed(3) + ')'; }
+  // brand tokens as rgba: night state fills on navy, day state fills in field green light
+  var C = {
+    hasN: [161, 211, 62, 0.14], hasD: [90, 120, 31, 0.92],
+    stN: [255, 255, 255, 0.05], stD: [90, 120, 31, 0.42],
+    skN: [161, 211, 62, 0.6], skD: [19, 43, 69, 0.55],
+    ekN: [92, 110, 129, 0.6], ekD: [19, 43, 69, 0.35],
+    xN: [1, 28, 46, 0.95], xD: [58, 78, 20, 0.95], x2N: [1, 20, 34, 1], x2D: [40, 56, 14, 1]
+  };
+
+  function initTime() {
+    var box = $('[data-nt]'), map = $('.h-find .map');
+    if (!box || !map) return;
+    var range = $('[data-nt-range]', box), sky = $('.nt-sky', map);
+    var sec = box.closest('.h-find');
+    var items = $$('[data-stl] li[data-nt-h]', sec).map(function (li) {
+      var h = null; try { h = JSON.parse(li.getAttribute('data-nt-h')); } catch (e) {}
+      var a = $('.fs__n a', li), id = li.getAttribute('data-store');
+      return { id: id, li: li, chip: $('[data-fs-chip]', li), name: a ? a.firstChild.textContent : id, hours: h, pin: $('[data-pin="' + id + '"]', map) };
+    }).filter(function (x) { return x.hours && x.chip; });
+    if (!range || !items.length) return;
+    var dayBtns = $$('[data-nt-day]', box);
+    var now = nyNow(), day = now.day, liveT = 0;
+    box.hidden = false;
+    map.classList.add('nt-on');
+    sec.classList.add('h-find--nt');
+    items.forEach(function (it) {
+      if (!it.pin) return;
+      if (!$('.nt-beam', it.pin)) { var bm = d.createElement('i'); bm.className = 'nt-beam'; bm.setAttribute('aria-hidden', 'true'); it.pin.insertBefore(bm, it.pin.firstChild); }
+      var t = $('.pin__t', it.pin);
+      if (t && !$('.nt-pst', t)) { var b = d.createElement('b'); b.className = 'nt-pst'; t.appendChild(b); it.tag = b; }
+      it.label = it.pin.getAttribute('aria-label') || it.name;
+    });
+
+    function state(h, m) {
+      var t = h[day], nd = DAYS[(DAYS.indexOf(day) + 1) % 7], nx = h[nd];
+      if (t && m >= t[0] && m < t[1]) return { open: true, txt: 'Open · till ' + short(t[1]) };
+      if (t && m < t[0]) return { open: false, txt: 'Opens ' + short(t[0]) };
+      return { open: false, txt: nx ? 'Opens ' + short(nx[0]) + ' ' + DAYN[nd].slice(0, 3) : 'Closed' };
+    }
+    function paint() {
+      var m = +range.value, s = sun(m);
+      if (RM) s = s > 0.66 ? 1 : s > 0.2 ? 0.5 : 0; // instant states: day, dusk or night, no in-between blend
+      var dusk = 1 - Math.abs(2 * s - 1);
+      map.style.setProperty('--nt-d', s.toFixed(3));
+      map.style.setProperty('--nt-k', dusk.toFixed(3));
+      map.style.setProperty('--nt-n', (1 - s).toFixed(3));
+      map.style.setProperty('--nt-has', mix(C.hasN, C.hasD, s));
+      map.style.setProperty('--nt-st', mix(C.stN, C.stD, s));
+      map.style.setProperty('--nt-sk', mix(C.skN, C.skD, s));
+      map.style.setProperty('--nt-ek', mix(C.ekN, C.ekD, s));
+      map.style.setProperty('--nt-x', mix(C.xN, C.xD, s));
+      map.style.setProperty('--nt-x2', mix(C.x2N, C.x2D, s));
+      box.classList.toggle('nt--day', s >= 0.5);
+      var open = [], at = clock(m);
+      items.forEach(function (it) {
+        var st = state(it.hours, m);
+        if (st.open) open.push(it.name);
+        it.li.classList.toggle('nt-open', st.open);
+        it.chip.textContent = st.txt;
+        it.chip.setAttribute('data-open', st.open ? '1' : '0');
+        if (it.pin) {
+          it.pin.classList.toggle('nt-open', st.open);
+          it.pin.classList.toggle('nt-shut', !st.open);
+          it.pin.setAttribute('aria-label', it.label + ': ' + (st.open ? 'open' : 'closed') + ' at ' + at + ' on ' + DAYN[day]);
+          if (it.tag) it.tag.textContent = st.open ? 'Open' : 'Closed';
+        }
+      });
+      $('[data-nt-time]', box).textContent = at;
+      $('[data-nt-dname]', box).textContent = DAYN[day];
+      $('[data-nt-count]', box).textContent = open.length + ' of ' + items.length;
+      $('[data-nt-at]', box).textContent = at;
+      box.setAttribute('data-open', open.length);
+      range.setAttribute('aria-valuetext', at + ', ' + DAYN[day] + ', ' + open.length + ' of ' + items.length + ' stores open');
+      range.style.setProperty('--p', (m / 1439 * 100).toFixed(2) + '%');
+      dayBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-nt-day') === day ? 'true' : 'false'); });
+      clearTimeout(liveT);
+      liveT = setTimeout(function () { $('[data-nt-live]', box).textContent = open.length + ' of ' + items.length + ' stores open at ' + at + ' on ' + DAYN[day] + (open.length ? ': ' + open.join(', ') : ''); }, 450);
+    }
+    var queued = false;
+    function schedule() { if (queued) return; queued = true; raf(function () { queued = false; paint(); }); }
+    range.value = String(now.min);
+    range.addEventListener('input', schedule);
+    // arrows step 15 minutes, Shift or Page keys an hour (the native step is 1 minute so "now" is exact)
+    range.addEventListener('keydown', function (e) {
+      var k = e.key, v = +range.value, step = e.shiftKey ? 60 : 15;
+      if (k === 'ArrowRight' || k === 'ArrowUp') v = Math.min(1439, (Math.floor(v / step) + 1) * step);
+      else if (k === 'ArrowLeft' || k === 'ArrowDown') v = Math.max(0, (Math.ceil(v / step) - 1) * step);
+      else if (k === 'PageUp') v = Math.min(1439, v + 60);
+      else if (k === 'PageDown') v = Math.max(0, v - 60);
+      else return;
+      e.preventDefault(); range.value = String(v); paint();
+    });
+    dayBtns.forEach(function (b) {
+      b.addEventListener('click', function () { day = b.getAttribute('data-nt-day'); paint(); });
+    });
+    $('[data-nt-reset]', box).addEventListener('click', function () { now = nyNow(); day = now.day; range.value = String(now.min); paint(); });
+
+    // drag across the map itself: horizontal drags scrub time (the full map width is 12 hours); vertical moves stay
+    // page scroll (touch-action: pan-y), and a tap on a pin is still a tap
+    var drag = null, moved = false;
+    map.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      drag = { x: e.clientX, y: e.clientY, v: +range.value, w: map.getBoundingClientRect().width || 300, on: false, id: e.pointerId };
+      moved = false;
+    });
+    map.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 10) drag = null; return; }
+        drag.on = true; moved = true; map.classList.add('nt-drag');
+        try { map.setPointerCapture(e.pointerId); } catch (er) {}
+      }
+      var v = Math.round(drag.v + dx / drag.w * 720);
+      range.value = String(((v % 1440) + 1440) % 1440);
+      schedule();
+    });
+    var end = function () { if (drag && drag.on) map.classList.remove('nt-drag'); drag = null; };
+    map.addEventListener('pointerup', end);
+    map.addEventListener('pointercancel', end);
+    map.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    // tile focus lights its pin (site.js already pairs hover and pin clicks)
+    var pins = $$('[data-pin]', map);
+    function hl(id) { pins.forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pin') === id); }); items.forEach(function (it) { it.li.classList.toggle('on', it.id === id); }); }
+    items.forEach(function (it) { it.li.addEventListener('focusin', function () { hl(it.id); }); });
+    // "Your store": the store chosen on this device (localStorage nf:store, the key nf.js and site.js share)
+    function mine() {
+      var id = null; try { id = localStorage.getItem('nf:store'); } catch (e) {}
+      items.forEach(function (it) { var on = it.id === id, b = $('[data-fs-mine]', it.li); it.li.classList.toggle('mine', on); if (b) b.hidden = !on; });
+    }
+    mine();
+    d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-choose]')) setTimeout(mine, 60); });
+    w.addEventListener('storage', mine);
+    // a gentle pointer tilt on fine pointers: at most 8deg each way, eased; flat under reduced motion
+    if (!RM && w.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      var wrap = map.parentNode, tx = 0, ty = 0, gx = 0, gy = 0, running = false;
+      var step = function () {
+        tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12;
+        map.style.setProperty('--tx', tx.toFixed(4)); map.style.setProperty('--ty', ty.toFixed(4));
+        if (Math.abs(gx - tx) > 0.001 || Math.abs(gy - ty) > 0.001) raf(step); else running = false;
+      };
+      var go = function () { if (!running) { running = true; raf(step); } };
+      wrap.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse' || (drag && drag.on)) return;
+        var r = map.getBoundingClientRect();
+        gx = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+        gy = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+        go();
+      });
+      wrap.addEventListener('pointerleave', function () { gx = 0; gy = 0; go(); });
+    }
+    paint();
+  }
+
+  function initCreed() {
+    var cr = $('.cr'), stage = $('.cr__stage');
+    if (!cr || !stage || RM) return;
+    cr.classList.add('cr--sl');
+    var tick = false;
+    function f() {
+      tick = false;
+      var r = stage.getBoundingClientRect(), vh = w.innerHeight || 1;
+      if (r.bottom < -vh || r.top > vh * 2) return;
+      // 0 as the stage enters at the bottom, 1 when its top reaches the top of the screen; lines light at .3 to .75
+      cr.style.setProperty('--crp', Math.max(0, Math.min(1.2, (vh - r.top) / vh)).toFixed(3));
+    }
+    w.addEventListener('scroll', function () { if (!tick) { tick = true; raf(f); } }, { passive: true });
+    w.addEventListener('resize', f);
+    f();
+  }
+
+  function run(name, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-time.js ' + name, e); } }
+  run('time', initTime);
+  run('creed', initCreed);
+})();
+
+;
+/* nf-visit-x.js: store, nearby and pharmacy pages (revision 3, "too wordy"). The compact visit panel (today's hours,
+   full week behind a toggle), discount tiles and the savings calculator, "Read more" folds and place cards. Every fold
+   is switched on here (is-js / is-clamp), so without this script all copy simply shows. */
+(function () {
+  'use strict';
+  var d = document, w = window;
+  function $$(s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); }
+  function run(n, fn) { try { fn(); } catch (e) { if (w.console) console.warn('nf-visit-x ' + n, e); } }
+  function flip(btn, open, lab, a, b) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); if (lab) lab.textContent = open ? b : a; }
+
+  /* ---- visit panel: today's row, full week behind a toggle */
+  function initHours() {
+    $$('[data-stxv]').forEach(function (box) {
+      var tbl = box.querySelector('[data-hours-for]'), btn = box.querySelector('[data-stxv-week]');
+      if (!tbl || !btn) return;
+      var days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], day;
+      try { day = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date()).slice(0, 3).toLowerCase(); } catch (e) { day = days[new Date().getDay()]; }
+      var row = tbl.querySelector('tr[data-day="' + day + '"]');
+      var t = box.querySelector('[data-stxv-today]'), v = box.querySelector('[data-stxv-today-v]');
+      if (row && t && v) { row.classList.add('is-today'); v.textContent = row.querySelector('td').textContent; t.hidden = false; }
+      box.classList.add('is-js'); btn.hidden = false;
+      var lab = btn.querySelector('[data-stxv-wl]');
+      btn.addEventListener('click', function () { var o = !box.classList.contains('is-open'); box.classList.toggle('is-open', o); flip(btn, o, lab, 'Full week hours', 'Hide week hours'); });
+    });
+  }
+
+  /* ---- discount tiles: tap (or hover, CSS) shows the conditions */
+  function initTiles() {
+    $$('.stc-tiles').forEach(function (ul) {
+      ul.classList.add('is-js');
+      $$('[data-stc-tile]', ul).forEach(function (b) {
+        var li = b.parentNode, c = li.querySelector('.stc-t__c');
+        function set(o) { li.classList.toggle('is-open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+        b.addEventListener('click', function () { set(!li.classList.contains('is-open')); });
+        if (c) c.addEventListener('click', function (e) { if (!e.target.closest('a')) { set(false); b.focus(); } });
+        li.addEventListener('keydown', function (e) { if (e.key === 'Escape' && li.classList.contains('is-open')) { set(false); b.focus(); } });
+      });
+    });
+  }
+
+  /* ---- savings calculator: only the percentages printed on the page (data-pct, read from the copy at build) */
+  function initCalc() {
+    $$('[data-stc-calc]').forEach(function (box) {
+      var chips = $$('[data-stc-g]', box), r = box.querySelector('[data-stc-amt]');
+      var o = box.querySelector('[data-stc-amt-o]'), sv = box.querySelector('[data-stc-save]'), pay = box.querySelector('[data-stc-pay]');
+      var pc = box.querySelector('[data-stc-pct]'), ex = box.querySelector('[data-stc-ex]');
+      if (!chips.length || !r) return;
+      var cur = chips.filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; })[0] || chips[0];
+      function money(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2); }
+      function paint() {
+        var amt = +r.value, p = +cur.getAttribute('data-pct'), s = amt * p / 100, x = cur.getAttribute('data-ex');
+        if (o) o.textContent = '$' + amt; if (sv) sv.textContent = money(s); if (pay) pay.textContent = money(amt - s); if (pc) pc.textContent = p + '%';
+        if (ex) { ex.textContent = x || ''; ex.hidden = !x; }
+      }
+      chips.forEach(function (c) { c.addEventListener('click', function () { cur = c; chips.forEach(function (k) { k.setAttribute('aria-pressed', k === c ? 'true' : 'false'); }); paint(); }); });
+      r.addEventListener('input', paint); paint();
+    });
+  }
+
+  /* ---- read more: fold only when the rest is taller than the fold */
+  function initMore() {
+    $$('[data-vxr]').forEach(function (box) {
+      var c = box.querySelector('.vxr__c'), b = box.querySelector('.vxr__b'); if (!c || !b) return;
+      box.classList.add('is-clamp');
+      if (c.scrollHeight <= c.clientHeight + 24) { box.classList.remove('is-clamp'); return; }
+      b.hidden = false;
+      var lab = b.querySelector('[data-vxr-l]');
+      b.addEventListener('click', function () {
+        var o = !box.classList.contains('is-open'); box.classList.toggle('is-open', o); flip(b, o, lab, 'Read more', 'Show less');
+        if (!o) { var y = box.getBoundingClientRect().top; if (y < 80) w.scrollBy(0, y - 120); }
+      });
+    });
+  }
+
+  /* ---- place cards: two lines each, "More" for the whole entry, "Show all" past six */
+  function initPlaces() {
+    $$('[data-vxp]').forEach(function (box) {
+      box.classList.add('is-js');
+      $$('[data-vxp-m]', box).forEach(function (b) {
+        var li = b.closest('.vxp__c'), p = li.querySelector('.vxp__d p');
+        if (p && p.scrollHeight <= p.clientHeight + 2) return;
+        b.hidden = false;
+        var lab = b.querySelector('[data-vxp-l]');
+        b.addEventListener('click', function () { var o = !li.classList.contains('is-open'); li.classList.toggle('is-open', o); flip(b, o, lab, 'More', 'Less'); });
+      });
+      var all = box.querySelector('[data-vxp-all]');
+      if (all) {
+        all.hidden = false;
+        var al = all.querySelector('[data-vxp-al]'), a0 = al ? al.textContent : '';
+        all.addEventListener('click', function () { var o = !box.classList.contains('is-all'); box.classList.toggle('is-all', o); flip(all, o, al, a0, 'Show fewer'); });
+      }
+    });
+  }
+
+  function init() { run('hours', initHours); run('tiles', initTiles); run('calc', initCalc); run('more', initMore); run('places', initPlaces); }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
 })();
 
 ;

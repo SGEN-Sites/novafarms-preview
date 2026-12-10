@@ -42,6 +42,15 @@ The whole preview was brought onto the Nova Farms brand card and the owner's rev
 - New Britain's store photo was a campaign graphic; it now shows the store.
 - Every result on /search/ linked to a missing page; results now open the right page.
 
+## Revision 3, round 2 (2026-12-10): the owner's follow-ups
+
+- Home "Find us near you": a tilted 3D map of the six stores with standing light beacons and a gentle tilt that follows the pointer. A day and night time scrubber (drag the sun and moon, pick a weekday, or press Now) relights the map and shows which stores are open at that hour, from each store's own hours. Each store is a tile with its photo, the town in large type, one open or opening chip, a small Rec or Rec & Med tag, the address on one line, Store info, and menu and call buttons. Tiles and pins light each other. Phones get a shorter map, then the tiles.
+- Creed band: its lines light one by one as the reader scrolls.
+- Store picker: photo tiles in two columns with the town in large type, a state badge, one open status chip and the street on one small line; the chosen store is a navy tile marked Your store. MA, CT, NJ and ME buttons spotlight a state on the list and the map. Hovering a tile lights its pin and a dashed route; clicking a pin finds its tile. Phones get one column with the map behind a Map button.
+- Store pages (all six, the New Britain pharmacy and the nearby pages): a navy visit panel with today's status and hours, the week behind a toggle, and Directions, Call and Email; "Getting here" as tap-to-open tiles; care plans as large percentage tiles whose conditions open on tap, with a savings calculator where the store's own copy gives the percentages; long chapters show their first paragraph with the rest behind Read more (still in the page for search engines); nearby places as numbered cards with Show all.
+- Learn: covers cropped so the words baked into them fall outside the card; covers that are only words show a Nova Farms photo for the topic with the topic icon instead, here and in the hub's Start here panel. Titles show the short part in sentence case (the full title stays in the page, the article and search results). Each shelf opens with a topic band and a progress ring; Cannabis Etiquette 101 is one five-part series. Readers can tick articles off as read (kept in this browser only). Phones swipe each shelf.
+- Overlays on screens with visible scrollbars: the scrollbar now stays while the picker, search or drawer is open and the page behind is held still, so there is no strip at the right edge at any scroll position.
+
 ## Kept from the existing build
 
 | Existing component | In this preview |
@@ -117,7 +126,7 @@ The whole preview was brought onto the Nova Farms brand card and the owner's rev
 - Click-through, 37 checks at 1440px and 390px, all passing: the five mega menus; the store-first Shop flow (a category, then the store picker, then that store's live menu); choosing a store is remembered and carries to the quick bar and the menus; deal tabs; Learn stream, topic and show more; the glossary filter; the directory filter and map; search; article contents and progress; the phone drawer.
 - Headings: no word breaks inside a word in any H1 or H2 on the article, category and store pages checked, from 360px to 2560px. A heading with one very long word steps down in size instead.
 - Quick bar: hidden at the top of the page, shown once the reader is well into it, and gone before the footer.
-- Overlays: with the store picker, search or the phone drawer open in Chrome with visible scrollbars, the scrollbar space takes the colour of the page behind the dimmed layer, so there is no strip at the right edge.
+- Overlays: with the store picker open in Chrome with visible scrollbars, the scrollbar stays in place, the page behind does not move under the wheel, Page Down or the scrollbar, and it scrolls again once the picker closes (round 2).
 - Layout: no text cut off at 390px and 1440px on 12 key pages (the brand marquee scrolls past the edge on purpose).
 - Review: an independent review of every item in this revision and of 120 rules carried over from earlier client previews; its failures were fixed and rechecked. Still open after it: a few long store and article chapters show one or two screens of text only on a phone, and the store photos were not checked one by one for third-party posters.
 - Live preview (commit 42c5361, https://sgen-sites.github.io/novafarms-preview/): the 37 click-through checks pass; all 119 pages load at 390px with no script errors; the 404 page answers unknown addresses; the removed gull and farmer images are gone.
